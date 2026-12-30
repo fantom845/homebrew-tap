@@ -1,21 +1,73 @@
 class Termoil < Formula
   desc "Less friction for your multi-agent workflow"
   homepage "https://github.com/fantom845/termoil"
-  version "0.1.1"
+  version "0.5.0"
+  if OS.mac?
+    if Hardware::CPU.arm?
+      url "https://github.com/fantom845/termoil/releases/download/v0.5.0/termoil-aarch64-apple-darwin.tar.xz"
+      sha256 "eed29ee89daf601f49cbe55332a8dddef3ba3712ece73c0df52a1b13a3ded2d6"
+    end
+    if Hardware::CPU.intel?
+      url "https://github.com/fantom845/termoil/releases/download/v0.5.0/termoil-x86_64-apple-darwin.tar.xz"
+      sha256 "ce827fc66a4d22aa77e100928709c6d3722c62475c531c905d6ac1ca0d0cbf19"
+    end
+  end
+  if OS.linux?
+    if Hardware::CPU.arm?
+      url "https://github.com/fantom845/termoil/releases/download/v0.5.0/termoil-aarch64-unknown-linux-gnu.tar.xz"
+      sha256 "12322cdc8c9759edc36b7e728e63ca804561c87ed56421703ea40b1d87d5e68c"
+    end
+    if Hardware::CPU.intel?
+      url "https://github.com/fantom845/termoil/releases/download/v0.5.0/termoil-x86_64-unknown-linux-gnu.tar.xz"
+      sha256 "50196645dc6e0accad0bab2775f06d6bd1510bffabb0bae63418860e1b66d3f8"
+    end
+  end
   license "MIT"
 
-  on_macos do
-    on_arm do
-      url "https://github.com/fantom845/termoil/releases/download/v0.1.1/termoil"
-      sha256 "2262b81cd34da1e96830f74b789674b52896d8969ae406005952c9161a526992"
+  BINARY_ALIASES = {
+    "aarch64-apple-darwin": {},
+    "aarch64-unknown-linux-gnu": {},
+    "x86_64-apple-darwin": {},
+    "x86_64-unknown-linux-gnu": {}
+  }
+
+  def target_triple
+    cpu = Hardware::CPU.arm? ? "aarch64" : "x86_64"
+    os = OS.mac? ? "apple-darwin" : "unknown-linux-gnu"
+
+    "#{cpu}-#{os}"
+  end
+
+  def install_binary_aliases!
+    BINARY_ALIASES[target_triple.to_sym].each do |source, dests|
+      dests.each do |dest|
+        bin.install_symlink bin/source.to_s => dest
+      end
     end
   end
 
   def install
-    bin.install "termoil"
-  end
+    if OS.mac? && Hardware::CPU.arm?
+      bin.install "termoil"
+    end
+    if OS.mac? && Hardware::CPU.intel?
+      bin.install "termoil"
+    end
+    if OS.linux? && Hardware::CPU.arm?
+      bin.install "termoil"
+    end
+    if OS.linux? && Hardware::CPU.intel?
+      bin.install "termoil"
+    end
 
-  test do
-    assert_match "termoil", shell_output("#{bin}/termoil --version")
+    install_binary_aliases!
+
+    # Homebrew will automatically install these, so we don't need to do that
+    doc_files = Dir["README.*", "readme.*", "LICENSE", "LICENSE.*", "CHANGELOG.*"]
+    leftover_contents = Dir["*"] - doc_files
+
+    # Install any leftover files in pkgshare; these are probably config or
+    # sample files.
+    pkgshare.install(*leftover_contents) unless leftover_contents.empty?
   end
 end
